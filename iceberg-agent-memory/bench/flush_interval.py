@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import random
 import statistics
+import time
 from pathlib import Path
 
 from agentmem.benchutil import print_table, summarize, timed, write_result
@@ -54,17 +55,22 @@ def run(threshold: int, events: int, sessions: int, state_dir: Path) -> dict:
     appends, flushes = [], []
 
     def flush() -> None:
+        # The whole flush: read the queue, commit to Iceberg, mark the rows.
+        started = time.perf_counter()
         through, rows, actions = working.pending()
         if rows:
-            flushes.append(timed(store.append_rows, rows, actions)[0])
+            store.append_rows(rows, actions)
             working.mark_flushed(through)
+            flushes.append((time.perf_counter() - started) * 1000)
 
+    loop_started = time.perf_counter()
     for i in range(events):
         row = make_event("agent-0", f"s{i % sessions:03d}", i // sessions, 0, "user", synthetic_text(rng))
         appends.append(timed(working.append, "event", row)[0])
         if working.pending_count() >= threshold:
             flush()
     flush()
+    write_total_s = time.perf_counter() - loop_started  # wall time of the whole write loop
 
     stats = file_stats(store.events)
     iceberg_read = [timed(store.recall_session, f"s{i % sessions:03d}")[0] for i in range(20)]
@@ -78,7 +84,7 @@ def run(threshold: int, events: int, sessions: int, state_dir: Path) -> dict:
         "append_p50_ms": summarize(appends)["p50_ms"],
         "flush_p50_ms": round(statistics.median(flushes), 1),
         "flush_max_ms": round(max(flushes), 1),
-        "write_total_s": round((sum(appends) + sum(flushes)) / 1000, 2),
+        "write_total_s": round(write_total_s, 2),
         "iceberg_read_p50_ms": round(statistics.median(iceberg_read), 1),
         "working_read_p50_ms": summarize(working_read)["p50_ms"],
     }

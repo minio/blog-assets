@@ -1,7 +1,7 @@
 {
   "benchmark": "flush_interval",
   "environment": {
-    "run_at": "2026-12-18T05:57:03+00:00",
+    "run_at": "2026-12-18T07:06:18+00:00",
     "pyiceberg": "0.12.0",
     "duckdb": "2.0.1",
     "python": "3.12.16",
@@ -29,11 +29,11 @@
       "rows_at_risk": 1,
       "commits": 1000,
       "data_files": 1000,
-      "append_p50_ms": 0.727,
-      "flush_p50_ms": 176.8,
-      "flush_max_ms": 378.0,
-      "write_total_s": 178.49,
-      "iceberg_read_p50_ms": 679.8,
+      "append_p50_ms": 0.663,
+      "flush_p50_ms": 174.9,
+      "flush_max_ms": 404.8,
+      "write_total_s": 178.94,
+      "iceberg_read_p50_ms": 679.2,
       "working_read_p50_ms": 0.021
     },
     {
@@ -41,11 +41,11 @@
       "rows_at_risk": 5,
       "commits": 200,
       "data_files": 200,
-      "append_p50_ms": 0.583,
-      "flush_p50_ms": 53.7,
-      "flush_max_ms": 106.8,
+      "append_p50_ms": 0.589,
+      "flush_p50_ms": 54.0,
+      "flush_max_ms": 100.2,
       "write_total_s": 11.6,
-      "iceberg_read_p50_ms": 173.5,
+      "iceberg_read_p50_ms": 171.8,
       "working_read_p50_ms": 0.021
     },
     {
@@ -53,11 +53,11 @@
       "rows_at_risk": 25,
       "commits": 40,
       "data_files": 40,
-      "append_p50_ms": 0.57,
-      "flush_p50_ms": 29.1,
-      "flush_max_ms": 40.8,
-      "write_total_s": 1.91,
-      "iceberg_read_p50_ms": 62.7,
+      "append_p50_ms": 0.572,
+      "flush_p50_ms": 33.2,
+      "flush_max_ms": 66.4,
+      "write_total_s": 2.12,
+      "iceberg_read_p50_ms": 64.7,
       "working_read_p50_ms": 0.021
     },
     {
@@ -65,11 +65,11 @@
       "rows_at_risk": 100,
       "commits": 10,
       "data_files": 10,
-      "append_p50_ms": 0.565,
-      "flush_p50_ms": 25.3,
-      "flush_max_ms": 30.5,
-      "write_total_s": 1.0,
-      "iceberg_read_p50_ms": 18.8,
+      "append_p50_ms": 0.551,
+      "flush_p50_ms": 26.8,
+      "flush_max_ms": 29.5,
+      "write_total_s": 0.97,
+      "iceberg_read_p50_ms": 19.3,
       "working_read_p50_ms": 0.021
     },
     {
@@ -77,11 +77,11 @@
       "rows_at_risk": 500,
       "commits": 2,
       "data_files": 2,
-      "append_p50_ms": 0.553,
-      "flush_p50_ms": 25.3,
-      "flush_max_ms": 25.5,
-      "write_total_s": 0.76,
-      "iceberg_read_p50_ms": 7.9,
+      "append_p50_ms": 0.554,
+      "flush_p50_ms": 29.4,
+      "flush_max_ms": 30.1,
+      "write_total_s": 0.79,
+      "iceberg_read_p50_ms": 8.0,
       "working_read_p50_ms": 0.021
     }
   ]
