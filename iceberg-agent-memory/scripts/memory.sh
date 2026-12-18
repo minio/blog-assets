@@ -4,6 +4,7 @@
 #
 # Run by the minio-init service (root credentials):
 #   docker compose run --rm minio-init sh /app/scripts/memory.sh
+# ./scripts/run.sh runs it for you and falls back to a local volume if it fails.
 set -eu
 
 BUCKET="${AGENTMEM_MEMORY_BUCKET:-agent-memory}"
@@ -19,7 +20,7 @@ if ! out=$(aimem get "$BUCKET" 2>&1); then
 			echo >&2
 			echo "This AIStor license does not include AIStor Memory." >&2
 			echo "Put a license with the Memory feature in .env (MINIO_LICENSE), then run:" >&2
-			echo "  docker compose up -d --force-recreate minio && ./scripts/run.sh memory" >&2
+			echo "  docker compose up -d --force-recreate minio && ./scripts/run.sh" >&2
 			echo "The Iceberg tables and every benchmark work without it." >&2
 			;;
 		esac

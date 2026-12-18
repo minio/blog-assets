@@ -1,8 +1,11 @@
 """Small-file buildup from frequent writes, and what compaction buys back.
 
+This writes straight to Iceberg, with no fast store in front, to show what
+the two-tier design avoids. bench/flush_interval.py covers the batched case.
+
 Writes the same events three ways and measures the table and the reads:
     commit per event   what a naive agent does: one commit per message
-    commit per turn    what this agent does: buffer a turn, commit once
+    commit per turn    buffer a turn of events, commit once
     compacted          the per-event table after compaction + snapshot expiry
 """
 from __future__ import annotations

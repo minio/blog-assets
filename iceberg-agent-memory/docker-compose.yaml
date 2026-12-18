@@ -81,8 +81,9 @@ services:
     profiles: ["lab"]
 
   # The lab with AIStor Memory attached: Memory Bucket mounted at /workspace
-  # and the model API key from the Vault. Needs an Enterprise license and
-  # ./scripts/run.sh memory first. aimem mounts through FUSE.
+  # and the model API key from the Vault. Needs a license with the Memory
+  # feature. ./scripts/run.sh uses this service when the Memory Bucket can be
+  # created. aimem mounts through FUSE.
   lab-memory:
     <<: *lab
     profiles: ["memory"]

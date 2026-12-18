@@ -11,7 +11,7 @@ dependencies = [
     "fastembed>=0.5",
     "usearch>=2.16",
     "anthropic>=0.80",
-    "boto3>=1.35",
+    "boto3>=1.35",  # PyIceberg signs AIStor Tables catalog requests (SigV4) with it
 ]
 
 [project.optional-dependencies]

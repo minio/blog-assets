@@ -82,7 +82,7 @@ def main() -> None:
         })
     print_table(f"Inference spend (backend: {base['backend']}, model: {base['model']})", rows)
 
-    # What a hit costs: the table read, against the in-process front.
+    # What a hit costs: the table read, against the working-memory front.
     from agentmem.store import MemoryStore
     table = MemoryStore(on).catalog.load_table(f"{on.namespace}.{INFERENCE_CACHE}")
     keys = [r["cache_key"] for r in table.scan(selected_fields=("cache_key",)).to_arrow().to_pylist()]
