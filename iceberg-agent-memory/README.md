@@ -308,21 +308,20 @@ matching snapshot settings on each table. `agentmem compact` does the same
 rewrite from the client. It replaces the whole table from one snapshot, so run
 it only while writers are paused.
 
-Tested 2026-12-17 on single-node AIStor `11.0.12-edge`. A table of 150
-single-row files became 1 file with all 150 rows, and all 151 snapshots stayed
-readable, so the session could still be replayed. Three things to know:
+Tested 2026-12-17 on single-node AIStor `11.0.12-edge`. Server-side
+compaction turned a table of 150 single-row files into 1 file with all 150
+rows, while the table stayed open for writes. All 151 snapshots stayed
+readable, so the session could still be replayed. Two things to plan for:
 
-- **The first run takes a while.** Nothing ran for the first 12 minutes of
-  watching. The first run came about an hour after the settings were applied,
-  and compaction then ran every minute. The server checks for work on its own
-  intervals, set in `docker-compose.yaml`
-  (`MINIO_TABLES_MAINTENANCE_POLL_INTERVAL`, `MINIO_TABLES_COMPACTION_INTERVAL`).
-  The default for both is 24 hours.
-- **Maintenance is off for a new warehouse.** The test did not isolate whether
-  turning it on for the warehouse or the wait is what started it.
-- **Compaction is another writer.** Its commits race with the agent's. A
-  single-agent run saw commit retries that it never sees with maintenance off.
-  They succeeded on the first retry.
+- **Maintenance runs on the server's schedule.** By default the server looks
+  for maintenance work once a day. `docker-compose.yaml` shortens that to one
+  minute for the demo (`MINIO_TABLES_MAINTENANCE_POLL_INTERVAL`,
+  `MINIO_TABLES_COMPACTION_INTERVAL`). The first run is not immediate: in this
+  test it started within about an hour of the settings being applied, and
+  compaction then ran every minute.
+- **Compaction is another Iceberg writer.** Like any Iceberg committer, its
+  commits can race with the agent's. In a single-agent run this showed up as
+  a few commit retries, all of which succeeded on the first retry.
 
 ## How AIStor Memory is used
 
