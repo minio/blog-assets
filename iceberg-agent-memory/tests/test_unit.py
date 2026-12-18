@@ -27,10 +27,13 @@ def event(i, content, role="user"):
 
 
 def test_cache_key_is_stable_and_request_specific():
-    a = cache_key("m", "sys", "prompt", 100)
-    assert a == cache_key("m", "sys", "prompt", 100)
-    assert len({a, cache_key("m2", "sys", "prompt", 100), cache_key("m", "sys", "prompt!", 100),
-                cache_key("m", "sys", "prompt", 101)}) == 4
+    a = cache_key("sim", "m", "sys", "prompt", 100)
+    assert a == cache_key("sim", "m", "sys", "prompt", 100)
+    others = {cache_key("sim", "m2", "sys", "prompt", 100), cache_key("sim", "m", "sys", "prompt!", 100),
+              cache_key("sim", "m", "sys", "prompt", 101)}
+    assert len(others | {a}) == 4
+    # Two backends that share a model name must not share cached results.
+    assert a != cache_key("anthropic", "m", "sys", "prompt", 100)
 
 
 def test_usage_cost_uses_list_prices():
@@ -107,3 +110,61 @@ def test_working_memory_survives_reopen(tmp_path):
     wm.close()
     again = WorkingMemory(tmp_path / "wm.db")
     assert again.pending_count() == 1 and again.cache_get("k")["response"] == "cached"
+
+
+def test_vector_index_adds_each_event_id_once(tmp_path):
+    index = VectorIndex(FakeEmbedder(), str(tmp_path))
+    assert index.add([event(0, "disk is full"), event(0, "disk is full")]) == 1  # repeated in one batch
+    assert index.add([event(0, "disk is full"), event(1, "deploy stalled")]) == 1  # repeated across batches
+    assert index.rebuild([event(0, "disk a"), event(1, "deploy"), event(0, "disk a")]) == 2
+    assert [h["event_id"] for h in index.search("disk", k=2)].count("e0") == 1
+
+
+def test_vector_index_keeps_previous_generation_when_a_save_fails(tmp_path, monkeypatch):
+    index = VectorIndex(FakeEmbedder(), str(tmp_path))
+    index.add([event(0, "disk is full")])
+    index.save()
+    index.add([event(1, "deploy stalled")])
+
+    import agentmem.vector as vector
+    def fail(*args):
+        raise OSError("disk full")
+    monkeypatch.setattr(vector.os, "replace", fail)  # the save stops before it is published
+    try:
+        index.save()
+    except OSError:
+        pass
+    monkeypatch.undo()
+    reloaded = VectorIndex(FakeEmbedder(), str(tmp_path))
+    assert len(reloaded) == 1 and len(reloaded.index) == 1  # the old pair, complete
+    assert reloaded.search("deploy", k=1)[0]["event_id"] == "e0"
+
+
+def test_rebuild_can_start_without_reading_a_damaged_index(tmp_path):
+    index = VectorIndex(FakeEmbedder(), str(tmp_path))
+    index.add([event(0, "disk is full")])
+    index.save()
+    generation = (index.dir / "CURRENT").read_text().strip()
+    (index.dir / generation / "pointers.jsonl").write_text("{not json")
+    fresh = VectorIndex(FakeEmbedder(), str(tmp_path), load=False)
+    assert fresh.rebuild([event(0, "disk is full")]) == 1
+    assert len(VectorIndex(FakeEmbedder(), str(tmp_path))) == 1
+
+
+def test_working_memory_keeps_cache_rows_waiting_across_reopen(tmp_path):
+    from agentmem.working import WorkingMemory
+
+    wm = WorkingMemory(tmp_path / "wm.db")
+    wm.cache_put("k1", {"cache_key": "k1", "response": "a"}, pending=True)
+    wm.cache_put("k2", {"cache_key": "k2", "response": "b"})  # read from the table: nothing to write
+    wm.close()
+    again = WorkingMemory(tmp_path / "wm.db")
+    assert [r["cache_key"] for r in again.cache_pending()] == ["k1"]
+    again.cache_mark_written(["k1"])
+    assert again.cache_pending() == [] and again.cache_get("k1")["response"] == "a"
+
+
+def test_sql_literal_escapes_quotes():
+    from agentmem.sql import _lit
+
+    assert _lit("operator's-demo-secret") == "'operator''s-demo-secret'"

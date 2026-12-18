@@ -14,22 +14,46 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ -f .env ] || { echo "No .env file. Run: cp .env.example .env   then set MINIO_LICENSE." >&2; exit 1; }
-grep -q '^MINIO_LICENSE=.\+' .env || { echo "MINIO_LICENSE is empty in .env." >&2; exit 1; }
+
+# Only starting the server needs a license. `down` must work without one.
+need_license() {
+	grep -q '^MINIO_LICENSE=.\+' .env || { echo "MINIO_LICENSE is empty in .env." >&2; exit 1; }
+}
 
 LAB=lab
 lab() { docker compose run --rm "$LAB" "$@"; }
 init() { docker compose run --rm minio-init "$@"; }
 
+# Decide where the working memory lives. The local volume is used only when
+# the server says the license has no Memory feature (memory.sh exits 3). Any
+# other failure stops here: switching stores silently would strand rows that
+# are waiting for a flush in the store that was in use before.
+select_tier() {
+	local out rc=0
+	out=$(init sh /app/scripts/memory.sh 2>&1) || rc=$?
+	case "$rc" in
+	0)
+		LAB=lab-memory
+		echo "Working memory: AIStor Memory Bucket agent-memory, mounted at /workspace."
+		;;
+	3)
+		LAB=lab
+		echo "Working memory: local Docker volume (this license does not include AIStor Memory)."
+		;;
+	*)
+		echo "$out" >&2
+		echo "AIStor Memory setup failed (exit $rc). Not falling back to a local volume." >&2
+		exit 1
+		;;
+	esac
+}
+
 up() {
+	need_license
 	docker compose build -q lab
 	docker compose up -d minio
 	init sh /app/scripts/init.sh
-	if init sh /app/scripts/memory.sh >/dev/null 2>&1; then
-		LAB=lab-memory
-		echo "Working memory: AIStor Memory Bucket agent-memory, mounted at /workspace."
-	else
-		echo "Working memory: local Docker volume (this license does not include AIStor Memory)."
-	fi
+	select_tier
 	lab agentmem init
 }
 
@@ -74,7 +98,7 @@ maintain)
 	;;
 lab)
 	shift
-	init sh /app/scripts/memory.sh >/dev/null 2>&1 && LAB=lab-memory
+	select_tier >&2
 	lab "$@"
 	;;
 down)

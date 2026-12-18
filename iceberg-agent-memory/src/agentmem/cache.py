@@ -34,8 +34,10 @@ class CacheStats:
     saved_output_tokens: int = 0
 
 
-def cache_key(model: str, system: str, prompt: str, max_tokens: int) -> str:
-    payload = json.dumps([model, system, prompt, max_tokens], ensure_ascii=False)
+def cache_key(backend: str, model: str, system: str, prompt: str, max_tokens: int) -> str:
+    """Hash of the exact request. The backend is part of it, so a result from
+    one backend is never served for another that shares a model name."""
+    payload = json.dumps([backend, model, system, prompt, max_tokens], ensure_ascii=False)
     return hashlib.sha256(payload.encode()).hexdigest()
 
 
@@ -75,15 +77,23 @@ class InferenceCache:
             "input_tokens": usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens,
             "output_tokens": usage.output_tokens,
         }
-        self._pending.append(row)
         if self.front is not None:
-            self.front.cache_put(key, row)
+            # The front keeps the row marked as waiting, so a later process
+            # can still write it to the table if this one exits first.
+            self.front.cache_put(key, row, pending=True)
+        else:
+            self._pending.append(row)
 
     def flush(self) -> int:
-        if not self._pending:
+        """Write waiting rows to the table. They stay queued if the append fails."""
+        rows = self.front.cache_pending() if self.front is not None else list(self._pending)
+        if not rows:
             return 0
-        rows, self._pending = self._pending, []
         self.table.append(pa.Table.from_pylist(rows, schema=arrow_schema(INFERENCE_CACHE)))
+        if self.front is not None:
+            self.front.cache_mark_written([r["cache_key"] for r in rows])
+        else:
+            del self._pending[: len(rows)]
         return len(rows)
 
 
@@ -97,7 +107,7 @@ class CachedLLM:
         self.usage = Usage()
 
     def complete(self, purpose: str, system: str, prompt: str, max_tokens: int = 2000) -> str:
-        key = cache_key(self.model, system, prompt, max_tokens)
+        key = cache_key(self.llm.name, self.model, system, prompt, max_tokens)
         if self.cache is not None:
             row = self.cache.get(key)
             if row is not None:

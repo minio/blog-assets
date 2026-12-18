@@ -34,6 +34,10 @@ class Settings:
     def working_path(self) -> str:
         return f"{self.state_dir}/working-memory-{self.namespace}.db"
 
+    @property
+    def index_name(self) -> str:
+        return f"vector-index-{self.namespace}"
+
     def catalog_properties(self) -> dict[str, str]:
         """PyIceberg properties for the AIStor Tables REST catalog (SigV4)."""
         return {

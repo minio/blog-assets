@@ -44,8 +44,11 @@ def replay(store: MemoryStore, session_id: str) -> list[dict]:
         seen: set[str] = set()
         for snap in _session_snapshots(table, session_id):
             rows = _rows_at(table, snap.snapshot_id, session_id)
-            new = [r for r in rows if r[id_col] not in seen]
-            seen.update(r[id_col] for r in new)
+            new = []
+            for r in rows:  # a repeated flush can put the same id in one snapshot twice
+                if r[id_col] not in seen:
+                    seen.add(r[id_col])
+                    new.append(r)
             new.sort(key=lambda r: (r["turn"], r.get("seq", r.get("step", 0))))
             if not new:
                 continue

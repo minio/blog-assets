@@ -7,8 +7,9 @@ thresholds, and measures both sides of the trade:
     what the table pays   commits, data files, read latency afterwards
     what is at risk       rows that exist only in the working memory
 
-Then it times the same read on each tier: one session's recent events from
-the working memory, and from the Iceberg table.
+Then it times the same read on each tier: one session's latest 12 events from
+the working memory, and from the Iceberg table. It checks that both return
+the same events.
 
 Run it where the working memory really lives. With AIStor Memory attached
 (docker compose run --rm lab-memory python bench/flush_interval.py) the
@@ -29,6 +30,9 @@ from agentmem.store import MemoryStore, make_event
 from agentmem.working import WorkingMemory
 
 from _common import fresh_settings, synthetic_text
+
+
+READ_LIMIT = 12  # events per read, the same on both tiers
 
 
 def where(path: Path) -> str:
@@ -73,8 +77,13 @@ def run(threshold: int, events: int, sessions: int, state_dir: Path) -> dict:
     write_total_s = time.perf_counter() - loop_started  # wall time of the whole write loop
 
     stats = file_stats(store.events)
-    iceberg_read = [timed(store.recall_session, f"s{i % sessions:03d}")[0] for i in range(20)]
-    working_read = [timed(working.recent, f"s{i % sessions:03d}", 12)[0] for i in range(200)]
+    # The same read on each tier: the latest READ_LIMIT events of one session.
+    from_iceberg = [e["event_id"] for e in store.recall_session("s000", limit=READ_LIMIT)]
+    from_working = [e["event_id"] for e in working.recent("s000", READ_LIMIT)]
+    if from_iceberg != from_working:
+        raise SystemExit("The two tiers returned different events for the same read.")
+    iceberg_read = [timed(store.recall_session, f"s{i % sessions:03d}", READ_LIMIT)[0] for i in range(20)]
+    working_read = [timed(working.recent, f"s{i % sessions:03d}", READ_LIMIT)[0] for i in range(200)]
     working.close()
     return {
         "flush_every": threshold,

@@ -65,8 +65,8 @@ Three consequences of the split are worth knowing:
   id and a timestamp. A search returns pointers, and the rows come from
   Iceberg. If the index is lost, `agentmem index rebuild` recreates it.
 - **A flush can repeat.** If the agent dies between the commit and marking the
-  rows as flushed, the next flush writes them again. Recall drops repeats by
-  id.
+  rows as flushed, the next flush writes them again. Recall and replay drop
+  repeats by id, and the vector index adds each event id once.
 
 Without a license that includes AIStor Memory, the working memory is the same
 SQLite file on a local Docker volume. Everything else is unchanged.
@@ -180,18 +180,21 @@ thresholds.
 
 | Flush every | Rows at risk | Commits and data files | Agent write p50 | Flush p50 | Total write time | Iceberg by-key read after |
 |---|---|---|---|---|---|---|
-| 1 row | 1 | 1,000 | 0.66 ms | 174.9 ms | 178.9 s | 679.2 ms |
-| 5 rows | 5 | 200 | 0.59 ms | 54.0 ms | 11.6 s | 171.8 ms |
-| 25 rows | 25 | 40 | 0.57 ms | 33.2 ms | 2.1 s | 64.7 ms |
-| 100 rows | 100 | 10 | 0.55 ms | 26.8 ms | 1.0 s | 19.3 ms |
-| 500 rows | 500 | 2 | 0.55 ms | 29.4 ms | 0.8 s | 8.0 ms |
+| 1 row | 1 | 1,000 | 0.67 ms | 174.4 ms | 179.0 s | 678.2 ms |
+| 5 rows | 5 | 200 | 0.60 ms | 53.3 ms | 11.1 s | 172.4 ms |
+| 25 rows | 25 | 40 | 0.57 ms | 29.2 ms | 1.9 s | 62.4 ms |
+| 100 rows | 100 | 10 | 0.57 ms | 24.3 ms | 0.9 s | 19.0 ms |
+| 500 rows | 500 | 2 | 0.56 ms | 27.3 ms | 0.7 s | 7.7 ms |
 
 A flush is timed end to end: reading the queue, the Iceberg commit, and
 marking the rows as flushed. Total write time is the wall time of the loop.
+The read is the same on both tiers, a session's latest 12 events, and the
+benchmark checks that both tiers return the same events. From the working
+memory it took 0.02 ms at every threshold.
 
 The agent's own write costs about 0.6 ms whatever the threshold. What changes
 is everything behind it. Flushing every row took 179 seconds and left a table
-that reads in 679 ms. Flushing every 25 rows took 2.1 seconds. Past 100 rows
+that reads in 678 ms. Flushing every 25 rows took 1.9 seconds. Past 100 rows
 there is little left to gain on the write side, and each step up puts more
 rows at risk if the fast store is lost. The demo flushes every 10 rows.
 

@@ -18,10 +18,11 @@ def _store(settings: Settings, agent_id: str = "agent-0"):
     return MemoryStore(settings, agent_id=agent_id)
 
 
-def _index(settings: Settings):
+def _index(settings: Settings, load: bool = True):
+    """The namespace's vector index. `load=False` starts empty, for a rebuild."""
     from .vector import Embedder, VectorIndex
 
-    return VectorIndex(Embedder(settings.embed_model), settings.state_dir)
+    return VectorIndex(Embedder(settings.embed_model), settings.state_dir, settings.index_name, load=load)
 
 
 def build_agent(settings: Settings, use_cache: bool = True, front: bool = True, flush_events: int | None = None,
@@ -176,7 +177,8 @@ def cmd_compact(args, settings):
 
 
 def cmd_index(args, settings):
-    store, index = _store(settings), _index(settings)
+    # Start empty: a damaged index on disk must not stop the command that repairs it.
+    store, index = _store(settings), _index(settings, load=False)
     store.events.refresh()
     count = index.rebuild(store.events.scan().to_arrow().to_pylist())
     print(f"Rebuilt the vector index from the table: {count} vectors in {index.dir}")
@@ -201,7 +203,7 @@ def cmd_reset(args, settings):
             print(f"dropped {settings.namespace}.{name}")
         except Exception as exc:
             print(f"skip {name}: {type(exc).__name__}")
-    shutil.rmtree(Path(settings.state_dir) / "vector-index", ignore_errors=True)
+    shutil.rmtree(Path(settings.state_dir) / settings.index_name, ignore_errors=True)
     for path in Path(settings.state_dir).glob(f"working-memory-{settings.namespace}.db*"):
         path.unlink()
 

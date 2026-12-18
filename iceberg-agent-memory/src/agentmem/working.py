@@ -29,7 +29,11 @@ CREATE TABLE IF NOT EXISTS rows (
 );
 CREATE INDEX IF NOT EXISTS rows_session ON rows (session_id, kind, seq);
 CREATE INDEX IF NOT EXISTS rows_pending ON rows (flushed, seq);
-CREATE TABLE IF NOT EXISTS cache (key TEXT PRIMARY KEY, body TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS cache (
+    key     TEXT PRIMARY KEY,
+    body    TEXT NOT NULL,
+    pending INTEGER NOT NULL DEFAULT 0   -- 1 until the row is in the Iceberg table
+);
 """
 
 
@@ -52,17 +56,30 @@ class WorkingMemory:
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         self.db.executescript(_SCHEMA)
+        columns = {row[1] for row in self.db.execute("PRAGMA table_info(cache)")}
+        if "pending" not in columns:  # a file created before the column existed
+            self.db.execute("ALTER TABLE cache ADD COLUMN pending INTEGER NOT NULL DEFAULT 0")
 
     def close(self) -> None:
         self.db.close()
 
     # ---- rows ------------------------------------------------------------
 
-    def append(self, kind: str, row: dict) -> None:
+    def append(self, kind: str, row: dict, flushed: bool = False) -> None:
         self.db.execute(
-            "INSERT INTO rows (kind, session_id, ts, body) VALUES (?, ?, ?, ?)",
-            (kind, row["session_id"], row["ts"].isoformat(), _dump(row)),
+            "INSERT INTO rows (kind, session_id, ts, body, flushed) VALUES (?, ?, ?, ?, ?)",
+            (kind, row["session_id"], row["ts"].isoformat(), _dump(row), int(flushed)),
         )
+
+    def restore(self, events: list[dict]) -> None:
+        """Keep history read back from Iceberg, so later turns see it too.
+
+        The rows are stored as already flushed: they are never queued again.
+        """
+        with self.db:
+            self.db.execute("BEGIN")
+            for row in events:
+                self.append("event", row, flushed=True)
 
     def recent(self, session_id: str, limit: int) -> list[dict]:
         """The session's latest events, oldest first."""
@@ -110,5 +127,14 @@ class WorkingMemory:
         found = self.db.execute("SELECT body FROM cache WHERE key = ?", (key,)).fetchone()
         return _load(found[0], "created_at") if found else None
 
-    def cache_put(self, key: str, row: dict) -> None:
-        self.db.execute("INSERT OR REPLACE INTO cache (key, body) VALUES (?, ?)", (key, _dump(row)))
+    def cache_put(self, key: str, row: dict, pending: bool = False) -> None:
+        self.db.execute(
+            "INSERT OR REPLACE INTO cache (key, body, pending) VALUES (?, ?, ?)", (key, _dump(row), int(pending))
+        )
+
+    def cache_pending(self) -> list[dict]:
+        found = self.db.execute("SELECT body FROM cache WHERE pending = 1 ORDER BY rowid").fetchall()
+        return [_load(body, "created_at") for (body,) in found]
+
+    def cache_mark_written(self, keys: list[str]) -> None:
+        self.db.executemany("UPDATE cache SET pending = 0 WHERE key = ?", [(k,) for k in keys])

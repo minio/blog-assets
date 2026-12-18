@@ -127,17 +127,18 @@ class Agent:
 
     def flush(self) -> int:
         """Move everything waiting in the working memory to Iceberg. One commit per table."""
+        if self.llm.cache is not None:
+            self.llm.cache.flush()  # cached results can be waiting even when no rows are
         through, events, actions = self.working.pending()
         if not events and not actions:
             return 0
         self.store.append_rows(events, actions)
-        # If the process dies here, the next flush writes this batch again.
-        # Recall drops the repeats by id.
-        self.working.mark_flushed(through)
         self.index.add(events)
         self.index.save()
-        if self.llm.cache is not None:
-            self.llm.cache.flush()
+        # The rows are marked last. If anything above fails, or the process
+        # dies before this line, the next flush does the batch again: recall
+        # drops repeated rows by id, and the index skips ids it already has.
+        self.working.mark_flushed(through)
         self.flushes += 1
         return len(events) + len(actions)
 
@@ -154,6 +155,7 @@ class Agent:
         history = self.working.recent(session_id, HISTORY_EVENTS)
         if not history:  # a session this working memory has not seen: read it back from Iceberg
             history = self.store.recall_session(session_id, limit=HISTORY_EVENTS)
+            self.working.restore(history)  # and keep it, so the next turn still has it
         messages = [
             {"role": r["role"], "content": r["content"]} for r in history if r["role"] in ("user", "assistant")
         ]

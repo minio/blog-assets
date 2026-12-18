@@ -154,9 +154,14 @@ def test_new_working_memory_reads_the_session_back_from_iceberg(settings, tmp_pa
     second = _agent(settings, tmp_path, "second", use_cache=False)  # empty working memory
     assert second.working.recent("s1", 10) == []
     second.handle("s1", 1, "And what next?")
-    assert len(second.working.recent("s1", 10)) == 2  # only the new turn
+    # The restored turn is kept next to the new one, so the turn after this
+    # still sees it. It is not queued again.
+    assert [r["turn"] for r in second.working.recent("s1", 10)] == [0, 0, 1, 1]
+    assert second.working.pending_count() == 3  # only the new turn: question, tool call, answer
+    second.handle("s1", 2, "Anything else?")
+    assert [r["turn"] for r in second.working.recent("s1", 10)] == [0, 0, 1, 1, 2, 2]
     second.flush()
-    assert [r["turn"] for r in second.store.recall_session("s1")] == [0, 0, 1, 1]
+    assert [r["turn"] for r in second.store.recall_session("s1")] == [0, 0, 1, 1, 2, 2]
 
 
 def test_second_session_recalls_the_first_by_meaning_after_a_flush(settings, tmp_path):
@@ -166,3 +171,77 @@ def test_second_session_recalls_the_first_by_meaning_after_a_flush(settings, tmp
     agent.handle("s2", 0, "Have we seen disk pressure recently?")
     agent.flush()
     assert "storage-7" in agent.store.actions_for("s2")[0]["output"]
+
+
+def test_cached_result_reaches_the_table_from_a_later_process(settings, tmp_path):
+    from agentmem.cache import InferenceCache
+    from agentmem.working import WorkingMemory
+
+    first = _agent(settings, tmp_path, flush_events=100)
+    first.handle("s1", 0, "Walk me through the failed deploy steps.")  # computes a runbook summary
+    first.working.close()  # the process exits without flushing
+
+    second = _agent(settings, tmp_path, flush_events=100)  # same working memory file
+    second.flush()
+    table_only = InferenceCache(second.llm.cache.table)
+    assert table_only.table.scan().to_arrow().num_rows == 1
+    assert second.working.cache_pending() == []
+
+
+def test_cache_rows_stay_queued_when_the_append_fails(settings, tmp_path, monkeypatch):
+    from agentmem.cache import InferenceCache
+    from agentmem.llm import Usage
+    from agentmem.store import MemoryStore
+
+    table = MemoryStore(settings).catalog.load_table(f"{settings.namespace}.inference_cache")
+    cache = InferenceCache(table)  # no fast store in front
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("commit rejected")
+
+    cache.put("k", "m", "test", "response", Usage(1, 10, 5))
+    monkeypatch.setattr(type(table), "append", fail)
+    try:
+        cache.flush()
+    except RuntimeError:
+        pass
+    monkeypatch.undo()
+    assert cache.flush() == 1  # the retry still has the row
+    assert cache.flush() == 0
+
+
+def test_index_work_is_retried_when_it_fails_after_the_commit(settings, tmp_path, monkeypatch):
+    agent = _agent(settings, tmp_path, flush_events=100, use_cache=False)
+    agent.handle("s1", 0, "Node storage-7 is alerting for disk pressure.")
+
+    def fail():
+        raise OSError("index volume is full")
+
+    monkeypatch.setattr(agent.index, "save", fail)
+    try:
+        agent.flush()
+    except OSError:
+        pass
+    monkeypatch.undo()
+    assert agent.working.pending_count() > 0  # the batch is still waiting
+    agent.flush()
+    assert agent.working.pending_count() == 0
+    assert len(agent.index) == 2 and len(agent.store.recall_session("s1")) == 2  # indexed and recalled once each
+
+
+def test_replay_shows_a_repeated_row_once(settings):
+    from agentmem.replay import replay
+    from agentmem.store import MemoryStore, make_event
+
+    store = MemoryStore(settings)
+    row = make_event("agent-0", "a", 0, 0, "user", "question")
+    store.append_rows([row, row], [])  # both copies land in the same snapshot
+    steps = [s for s in replay(store, "a") if s["kind"] == "event"]
+    assert [len(s["added"]) for s in steps] == [1]
+
+
+def test_vector_index_is_separate_per_namespace(settings):
+    import dataclasses
+
+    other = dataclasses.replace(settings, namespace=settings.namespace + "_b")
+    assert settings.index_name != other.index_name
