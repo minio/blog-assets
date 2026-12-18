@@ -1,11 +1,10 @@
 """Model backends.
 
-    OllamaLLM     calls a model served by Ollama on your own hardware. Nothing
-                  leaves the machine. Token counts come from the model server.
-    AnthropicLLM  calls the Claude API. Token counts come from the API.
-    SimLLM        deterministic offline stand-in. Token counts are estimates
-                  (characters / 4). Use it for tests and dry runs, not for
-                  numbers you intend to publish.
+    OllamaLLM   calls a model served by Ollama on your own hardware. Nothing
+                leaves the machine. Token counts come from the model server.
+    SimLLM      deterministic offline stand-in. Token counts are estimates
+                (characters / 4). Use it for tests and dry runs, not for
+                numbers you intend to publish.
 
 Two call shapes:
     complete()    a single-shot call with no tools. These are the calls the
@@ -23,49 +22,23 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-# USD per million tokens: input, output, cache read, cache write.
-# Claude API list prices as of 2026-11. Check current pricing before quoting.
-PRICES: dict[str, tuple[float, float, float, float]] = {
-    "claude-opus-5-5": (4.00, 20.00, 0.20, 5.00),
-    "claude-sonnet-5-5": (2.00, 10.00, 0.10, 2.50),
-    "claude-fable-5-2": (8.00, 40.00, 0.20, 10.00),
-}
-
-
 @dataclass
 class Usage:
     calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
-    cache_read_tokens: int = 0
-    cache_write_tokens: int = 0
     seconds: float = 0.0
 
     def add(self, other: "Usage") -> None:
         for name in self.__dataclass_fields__:
             setattr(self, name, getattr(self, name) + getattr(other, name))
 
-    def cost_usd(self, model: str) -> float | None:
-        if model not in PRICES:
-            return None
-        p_in, p_out, p_read, p_write = PRICES[model]
-        return (
-            self.input_tokens * p_in
-            + self.output_tokens * p_out
-            + self.cache_read_tokens * p_read
-            + self.cache_write_tokens * p_write
-        ) / 1_000_000
-
-    def as_dict(self, model: str) -> dict:
-        cost = self.cost_usd(model)
+    def as_dict(self) -> dict:
         return {
             "calls": self.calls,
             "input_tokens": self.input_tokens,
             "output_tokens": self.output_tokens,
-            "cache_read_tokens": self.cache_read_tokens,
-            "cache_write_tokens": self.cache_write_tokens,
             "model_seconds": round(self.seconds, 3),
-            "cost_usd": None if cost is None else round(cost, 6),
         }
 
 
@@ -83,62 +56,6 @@ class AgentReply:
     tool_calls: list[ToolCall]
     usage: Usage
     stop_reason: str = "end_turn"
-
-
-class AnthropicLLM:
-    name = "anthropic"
-
-    def __init__(self, model: str) -> None:
-        import anthropic
-
-        self._anthropic = anthropic
-        # Credentials resolve from the environment (ANTHROPIC_API_KEY, or a
-        # profile from `ant auth login`). With AIStor Memory, the key comes
-        # from the Vault through `aimem secret provision` (see README).
-        self.client = anthropic.Anthropic()
-        self.model = model
-        self.effort = os.environ.get("AGENTMEM_EFFORT", "medium")
-
-    def _create(self, **kwargs):
-        started = time.perf_counter()
-        # Server-side refusal fallback: if a safety classifier declines the
-        # request, the API reruns it on a fallback model in the same call.
-        response = self.client.beta.messages.create(
-            model=self.model,
-            betas=["server-side-fallback-2026-07-01"],
-            fallbacks="default",
-            output_config={"effort": self.effort},
-            **kwargs,
-        )
-        u = response.usage
-        usage = Usage(
-            calls=1,
-            input_tokens=u.input_tokens or 0,
-            output_tokens=u.output_tokens or 0,
-            cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
-            cache_write_tokens=getattr(u, "cache_creation_input_tokens", 0) or 0,
-            seconds=time.perf_counter() - started,
-        )
-        return response, usage
-
-    @staticmethod
-    def _text(response) -> str:
-        if response.stop_reason == "refusal":
-            return "[the model declined this request]"
-        return "".join(b.text for b in response.content if b.type == "text")
-
-    def complete(self, system: str, prompt: str, max_tokens: int = 2000) -> tuple[str, Usage]:
-        response, usage = self._create(
-            system=system, max_tokens=max_tokens, messages=[{"role": "user", "content": prompt}]
-        )
-        return self._text(response), usage
-
-    def agent_turn(self, system: str, messages: list, tools: list, max_tokens: int = 4000) -> AgentReply:
-        response, usage = self._create(system=system, max_tokens=max_tokens, messages=messages, tools=tools)
-        calls = [ToolCall(b.id, b.name, dict(b.input)) for b in response.content if b.type == "tool_use"]
-        if response.stop_reason != "tool_use":
-            calls = []
-        return AgentReply(response.content, self._text(response), calls, usage, response.stop_reason)
 
 
 class OllamaLLM:
@@ -255,7 +172,7 @@ class SimLLM:
     def _usage(self, prompt_text: str, output_text: str) -> Usage:
         if self.latency:
             time.sleep(self.latency)
-        return Usage(1, estimate_tokens(prompt_text), estimate_tokens(output_text), 0, 0, self.latency)
+        return Usage(1, estimate_tokens(prompt_text), estimate_tokens(output_text), self.latency)
 
     def complete(self, system: str, prompt: str, max_tokens: int = 2000) -> tuple[str, Usage]:
         body = prompt.split("\n\n", 1)[-1]
@@ -285,10 +202,8 @@ class SimLLM:
 
 
 def make_llm(backend: str, model: str):
-    if backend == "anthropic":
-        return AnthropicLLM(model)
     if backend == "ollama":
-        return OllamaLLM(os.environ.get("AGENTMEM_OLLAMA_MODEL") or model)
+        return OllamaLLM(model)
     if backend == "sim":
-        return SimLLM(model)
-    raise ValueError(f"unknown AGENTMEM_LLM backend {backend!r}; use 'ollama', 'anthropic' or 'sim'")
+        return SimLLM("sim")
+    raise ValueError(f"unknown AGENTMEM_LLM backend {backend!r}; use 'ollama' or 'sim'")

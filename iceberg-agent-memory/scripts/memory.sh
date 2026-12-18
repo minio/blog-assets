@@ -1,6 +1,6 @@
 #!/bin/sh
-# Set up AIStor Memory for the agent: a Memory Bucket, and the model API key
-# in its Vault. Needs an AIStor Enterprise license.
+# Set up AIStor Memory for the agent: the Memory Bucket that holds its
+# working memory. Needs a license with the Memory feature.
 #
 # Exit codes: 0 ready, 3 the license does not include AIStor Memory, anything
 # else is a real failure. run.sh falls back to a local volume only on 3.
@@ -34,12 +34,4 @@ if ! out=$(aimem get "$BUCKET" 2>&1); then
 	echo "Created Memory Bucket $BUCKET."
 else
 	echo "Memory Bucket $BUCKET exists."
-fi
-
-if [ -n "${ANTHROPIC_API_KEY:-}" ]; then
-	# The value goes in on stdin so it never shows in the process list.
-	printf '%s' "$ANTHROPIC_API_KEY" | aimem secret put "$BUCKET" anthropic
-	echo "Stored the model API key in the Vault as 'anthropic'."
-else
-	echo "ANTHROPIC_API_KEY is not set, so nothing was stored in the Vault."
 fi

@@ -67,7 +67,7 @@ def run_workload(agent, workload: dict, session_suffix: str = "", echo: bool = T
         "flushes": agent.flushes,
         "commits": agent.store.stats.commits,
         "commit_seconds": round(agent.store.stats.seconds, 3),
-        **llm.usage.as_dict(llm.llm.model),
+        **llm.usage.as_dict(),
     }
     if cache is not None:
         report["cache"] = dataclasses.asdict(cache.stats)
@@ -89,7 +89,7 @@ def cmd_run(args, settings):
     print("\n" + json.dumps(report, indent=2))
     if report["backend"] == "sim":
         print("\nBackend is 'sim': answers are canned and token counts are estimates. "
-              "Set AGENTMEM_LLM=anthropic for real inference.")
+              "Set AGENTMEM_LLM=ollama for a real model.")
 
 
 def cmd_ask(args, settings):

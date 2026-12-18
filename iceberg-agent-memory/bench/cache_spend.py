@@ -11,7 +11,7 @@ are never cached, so the saving is bounded by the share of spend that goes to
 repeatable sub-calls. Then it times a cache lookup against the table and
 against the working-memory front, because that gap is the cost of a hit.
 
-With AGENTMEM_LLM=sim the token counts are estimates. Use AGENTMEM_LLM=anthropic
+With AGENTMEM_LLM=sim the token counts are estimates. Use AGENTMEM_LLM=ollama
 for numbers worth quoting.
 """
 from __future__ import annotations
@@ -83,7 +83,6 @@ def main() -> None:
             "model_calls": r["calls"],
             "input_tokens": r["input_tokens"],
             "output_tokens": r["output_tokens"],
-            "cost_usd": r["cost_usd"],
             "vs_no_cache": f"{(tokens / (base['input_tokens'] + base['output_tokens']) - 1) * 100:+.1f}% tokens",
             "cache_hits": cache.get("hits", "-"),
             "cache_misses": cache.get("misses", "-"),

@@ -74,7 +74,7 @@ class InferenceCache:
             "created_at": now(),
             "purpose": purpose,
             "response": response,
-            "input_tokens": usage.input_tokens + usage.cache_read_tokens + usage.cache_write_tokens,
+            "input_tokens": usage.input_tokens,
             "output_tokens": usage.output_tokens,
         }
         if self.front is not None:

@@ -21,13 +21,11 @@ x-lab: &lab
     AISTOR_SECRET_KEY: agent-svc-secret
     AGENTMEM_WAREHOUSE: agentmem
     AGENTMEM_LLM: ${AGENTMEM_LLM:-sim}
-    AGENTMEM_MODEL: ${AGENTMEM_MODEL:-claude-opus-5-5}
-    AGENTMEM_OLLAMA_MODEL: ${AGENTMEM_OLLAMA_MODEL:-}
+    AGENTMEM_MODEL: ${AGENTMEM_MODEL:-qwen3:8b}
     # Ollama runs on the host, so the model uses the host's GPU.
     OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
     AGENTMEM_STATE_DIR: /state
     AGENTMEM_RESULTS_DIR: /app/results
-    ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   volumes:
     - ./src:/app/src
     - ./bench:/app/bench
@@ -73,15 +71,14 @@ services:
       AISTOR_URL: http://minio:9000
       MINIO_ROOT_USER: minioadmin
       MINIO_ROOT_PASSWORD: minioadmin
-      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     command: ["sh", "/app/scripts/init.sh"]
 
   lab:
     <<: *lab
     profiles: ["lab"]
 
-  # The lab with AIStor Memory attached: Memory Bucket mounted at /workspace
-  # and the model API key from the Vault. Needs a license with the Memory
+  # The lab with AIStor Memory attached: Memory Bucket mounted at /workspace,
+  # holding the working memory and the vector index. Needs a license with the Memory
   # feature. ./scripts/run.sh uses this service when the Memory Bucket can be
   # created. aimem mounts through FUSE.
   lab-memory:
@@ -100,8 +97,7 @@ services:
       AISTOR_SECRET_KEY: agent-svc-secret
       AGENTMEM_WAREHOUSE: agentmem
       AGENTMEM_LLM: ${AGENTMEM_LLM:-sim}
-      AGENTMEM_MODEL: ${AGENTMEM_MODEL:-claude-opus-5-5}
-      AGENTMEM_OLLAMA_MODEL: ${AGENTMEM_OLLAMA_MODEL:-}
+      AGENTMEM_MODEL: ${AGENTMEM_MODEL:-qwen3:8b}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       AGENTMEM_RESULTS_DIR: /app/results
       AIMEM_ACCESS_KEY: minioadmin

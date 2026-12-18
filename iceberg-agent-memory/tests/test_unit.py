@@ -4,7 +4,7 @@ import datetime as dt
 import numpy as np
 
 from agentmem.cache import cache_key
-from agentmem.llm import OllamaLLM, SimLLM, Usage
+from agentmem.llm import OllamaLLM, SimLLM
 from agentmem.vector import VectorIndex
 
 
@@ -33,13 +33,7 @@ def test_cache_key_is_stable_and_request_specific():
               cache_key("sim", "m", "sys", "prompt", 101)}
     assert len(others | {a}) == 4
     # Two backends that share a model name must not share cached results.
-    assert a != cache_key("anthropic", "m", "sys", "prompt", 100)
-
-
-def test_usage_cost_uses_list_prices():
-    usage = Usage(calls=1, input_tokens=1_000_000, output_tokens=1_000_000)
-    assert usage.cost_usd("claude-opus-5-5") == 24.0
-    assert usage.cost_usd("unknown-model") is None
+    assert a != cache_key("ollama", "m", "sys", "prompt", 100)
 
 
 def test_sim_backend_is_deterministic_and_plans_tools():

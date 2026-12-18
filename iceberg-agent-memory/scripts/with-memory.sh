@@ -1,8 +1,8 @@
 #!/bin/sh
 # Run a command with AIStor Memory attached:
-#   - the Memory Bucket is mounted at /workspace, and the vector index is
-#     kept there (AGENTMEM_STATE_DIR), so it outlives the container
-#   - ANTHROPIC_API_KEY comes from the Vault, injected only into the command
+# the Memory Bucket is mounted at /workspace, and the working memory and the
+# vector index are kept there (AGENTMEM_STATE_DIR), so they outlive the
+# container.
 #
 #   docker compose run --rm lab-memory agentmem run
 #
@@ -24,8 +24,4 @@ aimem "$BUCKET" /workspace --config /tmp/aimem-mount.yaml
 trap 'umount /workspace 2>/dev/null || true' EXIT
 
 export AGENTMEM_STATE_DIR=/workspace/agentmem
-if aimem secret get "$BUCKET" anthropic >/dev/null 2>&1; then
-	aimem secret provision --bucket "$BUCKET" --grant ANTHROPIC_API_KEY=anthropic -- "$@"
-else
-	"$@"
-fi
+"$@"

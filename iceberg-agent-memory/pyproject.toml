@@ -10,7 +10,6 @@ dependencies = [
     "numpy>=1.26",
     "fastembed>=0.5",
     "usearch>=2.16",
-    "anthropic>=2.22",  # the release this was written against; llm.py passes `fallbacks`
     "boto3>=1.35",  # PyIceberg signs AIStor Tables catalog requests (SigV4) with it
 ]
 

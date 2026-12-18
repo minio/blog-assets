@@ -91,13 +91,12 @@ The demo runs the agent through four on-call sessions, then reads one session
 from each tier, shows recall by time window and by meaning, replays a session
 from snapshots, and queries the same tables from DuckDB.
 
-The agent has three model backends, set by `AGENTMEM_LLM` in `.env`:
+The agent has two model backends, set by `AGENTMEM_LLM` in `.env`:
 
 | Backend | What runs | Token counts |
 |---|---|---|
 | `sim` (default) | A deterministic offline stand-in with canned answers. For tests and dry runs | Estimates (characters / 4) |
 | `ollama` | A local model on your own hardware. Nothing leaves the machine | Real, from the model server |
-| `anthropic` | The Claude API | Real, from the API |
 
 For a local model, install [Ollama](https://ollama.com) on the host, so it can
 use the GPU, and pull a model that supports tool calling:
@@ -111,14 +110,11 @@ Then set this in `.env`:
 
 ```bash
 AGENTMEM_LLM=ollama
-AGENTMEM_OLLAMA_MODEL=qwen3:8b
+AGENTMEM_MODEL=qwen3:8b
 ```
 
 The lab container reaches Ollama at `http://host.docker.internal:11434`
-(`OLLAMA_URL`). For the Claude API, set `AGENTMEM_LLM=anthropic` and
-`ANTHROPIC_API_KEY`. The agent then calls `claude-opus-5-5` unless you change
-`AGENTMEM_MODEL`, and requests opt in to the API's server-side refusal
-fallback.
+(`OLLAMA_URL`).
 
 ## Commands
 
@@ -235,8 +231,7 @@ run, because a failed commit stays queued and goes out with the next flush.
 ### Cached inference results
 
 The 12-turn sample workload on a local model (`qwen3:8b` through Ollama, on
-the same machine). Token counts are the model server's own. There is no dollar
-cost, because the model is local. Only single-shot sub-calls (runbook
+the same machine). Token counts are the model server's own. Only single-shot sub-calls (runbook
 summaries) are cached. The agent's own turns never are.
 
 | Run | Model calls | Input tokens | Output tokens | Total tokens | Wall time | Cache hits |
@@ -332,14 +327,13 @@ readable, so the session could still be replayed. Two things to plan for:
 ## How AIStor Memory is used
 
 [AIStor Memory](https://docs.min.io/aimem/) gives an agent a Memory Bucket: a
-workspace mounted as a folder, and a secrets vault. `scripts/with-memory.sh`
-mounts the bucket at `/workspace` for every lab command.
+workspace mounted as a folder. `scripts/with-memory.sh` mounts the bucket at
+`/workspace` for every lab command.
 
 | Piece | Where it lives | Why |
 |---|---|---|
 | Working memory (SQLite) | Memory Bucket workspace | Staged on local disk, so reads and writes take under a millisecond, and stored in the bucket, so it outlives the container |
 | Vector index files | Memory Bucket workspace | A working file the agent rewrites at each flush |
-| Model API key (Claude backend only) | Memory Bucket Vault | Injected into the agent process only, never written to disk |
 | Session history, action log, inference cache | AIStor Tables (Iceberg) | Rows you filter, join and time travel |
 
 The mount uses FUSE, so the `lab-memory` container runs with `/dev/fuse` and
@@ -348,9 +342,8 @@ working-memory file.
 
 Tested 2026-12-17 with AIStor `11.0.12-edge` and `aimem`
 `RELEASE.2026-12-10T06-10-59Z`: the agent ran the workload with its working
-memory in the bucket, later containers read that working memory and the vector
-index back, and a secret stored in the Vault reached the agent process as
-`ANTHROPIC_API_KEY` with the store credentials removed from its environment.
+memory in the bucket, and later containers read that working memory and the
+vector index back.
 
 AIStor Memory also has Agent Biography (`aimem bio serve`), a collector that
 writes an agent's OpenTelemetry traces, logs and metrics to Iceberg tables in
@@ -367,7 +360,7 @@ src/agentmem/
   agent.py        the agent loop, its tools, and when it flushes
   vector.py       embeddings and the pointer-only vector index
   cache.py        inference cache in Iceberg, with the working memory in front
-  llm.py          model backends: local (Ollama), Claude API, offline sim
+  llm.py          model backends: a local model (Ollama) and an offline stand-in
   replay.py       step through a session from snapshots
   maintenance.py  file statistics, compaction, snapshot expiry
   sql.py          DuckDB attached to the same catalog

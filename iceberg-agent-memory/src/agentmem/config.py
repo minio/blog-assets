@@ -24,11 +24,11 @@ class Settings:
     embed_model: str = field(
         default_factory=lambda: _env("AGENTMEM_EMBED_MODEL", "BAAI/bge-small-en-v1.5")
     )
-    # "ollama" calls a local model (set AGENTMEM_OLLAMA_MODEL and OLLAMA_URL).
-    # "anthropic" calls the Claude API. "sim" is a deterministic offline
-    # stand-in with estimated token counts, for tests and dry runs.
+    # "ollama" calls a local model (AGENTMEM_MODEL, served at OLLAMA_URL).
+    # "sim" is a deterministic offline stand-in with estimated token counts,
+    # for tests and dry runs.
     llm_backend: str = field(default_factory=lambda: _env("AGENTMEM_LLM", "sim"))
-    model: str = field(default_factory=lambda: _env("AGENTMEM_MODEL", "claude-opus-5-5"))
+    model: str = field(default_factory=lambda: _env("AGENTMEM_MODEL", "qwen3:8b"))
 
     @property
     def working_path(self) -> str:
