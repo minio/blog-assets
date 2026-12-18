@@ -1,0 +1,31 @@
+[project]
+name = "agentmem"
+version = "0.1.0"
+description = "Agent memory on Apache Iceberg tables in MinIO AIStor: session history, action log and inference cache, with a vector index kept only for recall by meaning."
+requires-python = ">=3.11"
+dependencies = [
+    "pyiceberg[pyarrow,pyiceberg-core]>=0.12",
+    "pyarrow>=17",
+    "duckdb>=1.5",
+    "numpy>=1.26",
+    "fastembed>=0.5",
+    "usearch>=2.16",
+    "anthropic>=0.80",
+    "boto3>=1.35",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+agentmem = "agentmem.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

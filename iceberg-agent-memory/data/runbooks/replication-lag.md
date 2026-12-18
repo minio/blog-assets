@@ -1,0 +1,3 @@
+# Runbook: replication lag
+
+Replication lag is a problem when the replica is more than sixty seconds behind for five minutes. Check the network path between the sites first, because most lag is a slow or lossy link. Then check whether one large object or a burst of small writes is holding the queue. Raise the number of replication workers if the queue is deep and the link has headroom. Do not fail over while the lag is above the recovery point target, because the replica is missing recent writes. If the lag keeps growing for thirty minutes, pause bulk jobs on the source until the queue drains.

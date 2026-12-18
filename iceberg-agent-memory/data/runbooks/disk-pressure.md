@@ -1,0 +1,3 @@
+# Runbook: disk pressure on a storage node
+
+A node reports disk pressure when a data volume passes 85 percent used. Check which volume is full with `df -h` and confirm the alert is not a stale reading by comparing it with the node exporter. Find the largest consumers with `du -x --max-depth=2`. Rotated logs and abandoned multipart uploads are the usual causes. Clear abandoned uploads older than seven days, then compress or ship logs older than three days. If the volume is still above 80 percent, expand it or move the tenant with the fastest growth to another pool. Never delete files under the data directory by hand. Page the storage lead if two nodes in the same pool report pressure at once.

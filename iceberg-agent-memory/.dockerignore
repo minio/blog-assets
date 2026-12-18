@@ -1,0 +1,6 @@
+.git
+.env
+results
+__pycache__
+*.egg-info
+.venv

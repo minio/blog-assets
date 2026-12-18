@@ -1,0 +1,88 @@
+{
+  "benchmark": "flush_interval",
+  "environment": {
+    "run_at": "2026-12-18T05:57:03+00:00",
+    "pyiceberg": "0.12.0",
+    "duckdb": "2.0.1",
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "cpus": 10,
+    "aistor_image": "quay.io/minio/aistor/minio:11.0.12-edge",
+    "llm_backend": "ollama",
+    "note": "Single-node AIStor in Docker on one machine, client on the same Docker network."
+  },
+  "params": {
+    "events": 1000,
+    "sessions": 20,
+    "thresholds": [
+      1,
+      5,
+      25,
+      100,
+      500
+    ]
+  },
+  "working_memory_on": "fuse (aimem) at /workspace",
+  "runs": [
+    {
+      "flush_every": 1,
+      "rows_at_risk": 1,
+      "commits": 1000,
+      "data_files": 1000,
+      "append_p50_ms": 0.727,
+      "flush_p50_ms": 176.8,
+      "flush_max_ms": 378.0,
+      "write_total_s": 178.49,
+      "iceberg_read_p50_ms": 679.8,
+      "working_read_p50_ms": 0.021
+    },
+    {
+      "flush_every": 5,
+      "rows_at_risk": 5,
+      "commits": 200,
+      "data_files": 200,
+      "append_p50_ms": 0.583,
+      "flush_p50_ms": 53.7,
+      "flush_max_ms": 106.8,
+      "write_total_s": 11.6,
+      "iceberg_read_p50_ms": 173.5,
+      "working_read_p50_ms": 0.021
+    },
+    {
+      "flush_every": 25,
+      "rows_at_risk": 25,
+      "commits": 40,
+      "data_files": 40,
+      "append_p50_ms": 0.57,
+      "flush_p50_ms": 29.1,
+      "flush_max_ms": 40.8,
+      "write_total_s": 1.91,
+      "iceberg_read_p50_ms": 62.7,
+      "working_read_p50_ms": 0.021
+    },
+    {
+      "flush_every": 100,
+      "rows_at_risk": 100,
+      "commits": 10,
+      "data_files": 10,
+      "append_p50_ms": 0.565,
+      "flush_p50_ms": 25.3,
+      "flush_max_ms": 30.5,
+      "write_total_s": 1.0,
+      "iceberg_read_p50_ms": 18.8,
+      "working_read_p50_ms": 0.021
+    },
+    {
+      "flush_every": 500,
+      "rows_at_risk": 500,
+      "commits": 2,
+      "data_files": 2,
+      "append_p50_ms": 0.553,
+      "flush_p50_ms": 25.3,
+      "flush_max_ms": 25.5,
+      "write_total_s": 0.76,
+      "iceberg_read_p50_ms": 7.9,
+      "working_read_p50_ms": 0.021
+    }
+  ]
+}

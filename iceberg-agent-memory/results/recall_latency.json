@@ -1,0 +1,89 @@
+{
+  "benchmark": "recall_latency",
+  "environment": {
+    "run_at": "2026-12-18T05:53:24+00:00",
+    "pyiceberg": "0.12.0",
+    "duckdb": "2.0.1",
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "cpus": 10,
+    "aistor_image": "quay.io/minio/aistor/minio:11.0.12-edge",
+    "llm_backend": "ollama",
+    "note": "Single-node AIStor in Docker on one machine, client on the same Docker network."
+  },
+  "params": {
+    "events": 20000,
+    "sessions": 400,
+    "days": 7,
+    "samples": 100,
+    "k": 5
+  },
+  "layout": {
+    "data_files": 8,
+    "rows": 20000,
+    "snapshots": 8,
+    "median_file_kb": 95.0,
+    "total_mb": 0.653
+  },
+  "warm": {
+    "by_key": {
+      "n": 100,
+      "p50_ms": 16.608,
+      "p95_ms": 22.414,
+      "p99_ms": 35.862,
+      "mean_ms": 17.62
+    },
+    "by_window_1h": {
+      "n": 100,
+      "p50_ms": 7.633,
+      "p95_ms": 9.577,
+      "p99_ms": 11.087,
+      "mean_ms": 7.99
+    },
+    "by_window_1d": {
+      "n": 100,
+      "p50_ms": 14.166,
+      "p95_ms": 16.289,
+      "p99_ms": 18.119,
+      "mean_ms": 14.61
+    },
+    "similarity_total": {
+      "n": 100,
+      "p50_ms": 33.607,
+      "p95_ms": 43.253,
+      "p99_ms": 46.867,
+      "mean_ms": 33.76
+    },
+    "similarity_embed": {
+      "n": 100,
+      "p50_ms": 12.066,
+      "p95_ms": 16.923,
+      "p99_ms": 20.401,
+      "mean_ms": 12.64
+    },
+    "similarity_index": {
+      "n": 100,
+      "p50_ms": 0.238,
+      "p95_ms": 0.468,
+      "p99_ms": 0.509,
+      "mean_ms": 0.26
+    },
+    "similarity_fetch": {
+      "n": 100,
+      "p50_ms": 21.112,
+      "p95_ms": 28.889,
+      "p99_ms": 31.069,
+      "mean_ms": 20.87
+    }
+  },
+  "cold_first_call_ms": {
+    "by_key": 39.9
+  },
+  "rows_returned": {
+    "by_key": 47,
+    "by_window_1h": 112,
+    "by_window_1d": 2850,
+    "similarity_total": 5
+  },
+  "embed_model": "BAAI/bge-small-en-v1.5"
+}

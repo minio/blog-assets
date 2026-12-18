@@ -1,0 +1,3 @@
+# Runbook: certificate rotation
+
+Certificates are rotated thirty days before they expire. Issue the new certificate from the internal authority with the same subject names as the old one. Install it next to the old one and reload the service, which picks up the new certificate without dropping connections. Verify with `openssl s_client` that the served certificate has the new expiry date. Rotate one node, wait five minutes, check the handshake error rate, then rotate the rest. Remove the old certificate only after every node serves the new one. If clients pin the old certificate, tell their owners a week ahead.
