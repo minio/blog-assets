@@ -1,0 +1,178 @@
+{
+  "benchmark": "contention",
+  "environment": {
+    "run_at": "2026-12-18T06:04:59+00:00",
+    "pyiceberg": "0.12.0",
+    "duckdb": "2.0.1",
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "cpus": 10,
+    "aistor_image": "quay.io/minio/aistor/minio:11.0.12-edge",
+    "llm_backend": "ollama",
+    "note": "Single-node AIStor in Docker on one machine, client on the same Docker network."
+  },
+  "params": {
+    "writers": [
+      1,
+      2,
+      4,
+      8
+    ],
+    "events": 100,
+    "per_turn": 5,
+    "per_flush": 25
+  },
+  "results": {
+    "commit per event": [
+      {
+        "writers": 1,
+        "commits_ok": 100,
+        "retries": 0,
+        "failed_commits": 0,
+        "rows_expected": 100,
+        "rows_in_table": 100,
+        "wall_s": 4.2,
+        "commits_per_s": 24.0,
+        "events_per_s": 24.0,
+        "data_files": 100
+      },
+      {
+        "writers": 2,
+        "commits_ok": 198,
+        "retries": 24,
+        "failed_commits": 2,
+        "rows_expected": 200,
+        "rows_in_table": 200,
+        "wall_s": 11.5,
+        "commits_per_s": 17.3,
+        "events_per_s": 17.4,
+        "data_files": 198
+      },
+      {
+        "writers": 4,
+        "commits_ok": 385,
+        "retries": 266,
+        "failed_commits": 17,
+        "rows_expected": 400,
+        "rows_in_table": 400,
+        "wall_s": 34.8,
+        "commits_per_s": 11.1,
+        "events_per_s": 11.5,
+        "data_files": 385
+      },
+      {
+        "writers": 8,
+        "commits_ok": 678,
+        "retries": 1346,
+        "failed_commits": 122,
+        "rows_expected": 800,
+        "rows_in_table": 800,
+        "wall_s": 91.1,
+        "commits_per_s": 7.4,
+        "events_per_s": 8.8,
+        "data_files": 678
+      }
+    ],
+    "commit per turn (5 events)": [
+      {
+        "writers": 1,
+        "commits_ok": 20,
+        "retries": 0,
+        "failed_commits": 0,
+        "rows_expected": 100,
+        "rows_in_table": 100,
+        "wall_s": 0.6,
+        "commits_per_s": 33.2,
+        "events_per_s": 165.9,
+        "data_files": 20
+      },
+      {
+        "writers": 2,
+        "commits_ok": 40,
+        "retries": 3,
+        "failed_commits": 0,
+        "rows_expected": 200,
+        "rows_in_table": 200,
+        "wall_s": 1.6,
+        "commits_per_s": 25.8,
+        "events_per_s": 128.9,
+        "data_files": 40
+      },
+      {
+        "writers": 4,
+        "commits_ok": 79,
+        "retries": 31,
+        "failed_commits": 1,
+        "rows_expected": 400,
+        "rows_in_table": 400,
+        "wall_s": 5.2,
+        "commits_per_s": 15.1,
+        "events_per_s": 76.6,
+        "data_files": 79
+      },
+      {
+        "writers": 8,
+        "commits_ok": 150,
+        "retries": 137,
+        "failed_commits": 10,
+        "rows_expected": 800,
+        "rows_in_table": 800,
+        "wall_s": 9.7,
+        "commits_per_s": 15.4,
+        "events_per_s": 82.1,
+        "data_files": 150
+      }
+    ],
+    "flush every 25 events": [
+      {
+        "writers": 1,
+        "commits_ok": 4,
+        "retries": 0,
+        "failed_commits": 0,
+        "rows_expected": 100,
+        "rows_in_table": 100,
+        "wall_s": 0.1,
+        "commits_per_s": 28.6,
+        "events_per_s": 714.3,
+        "data_files": 4
+      },
+      {
+        "writers": 2,
+        "commits_ok": 8,
+        "retries": 1,
+        "failed_commits": 0,
+        "rows_expected": 200,
+        "rows_in_table": 200,
+        "wall_s": 0.3,
+        "commits_per_s": 27.5,
+        "events_per_s": 687.3,
+        "data_files": 8
+      },
+      {
+        "writers": 4,
+        "commits_ok": 16,
+        "retries": 6,
+        "failed_commits": 0,
+        "rows_expected": 400,
+        "rows_in_table": 400,
+        "wall_s": 1.1,
+        "commits_per_s": 14.9,
+        "events_per_s": 373.0,
+        "data_files": 16
+      },
+      {
+        "writers": 8,
+        "commits_ok": 30,
+        "retries": 24,
+        "failed_commits": 2,
+        "rows_expected": 800,
+        "rows_in_table": 800,
+        "wall_s": 2.4,
+        "commits_per_s": 12.2,
+        "events_per_s": 326.6,
+        "data_files": 30
+      }
+    ]
+  },
+  "correction": "Retry totals were halved on 2026-12-18. The counter was attached to two loggers and counted every retry twice. Commit, failure and row counts are as measured."
+}

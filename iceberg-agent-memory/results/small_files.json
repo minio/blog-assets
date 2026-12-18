@@ -1,0 +1,57 @@
+{
+  "benchmark": "small_files",
+  "environment": {
+    "run_at": "2026-12-18T06:01:09+00:00",
+    "pyiceberg": "0.12.0",
+    "duckdb": "2.0.1",
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "cpus": 10,
+    "aistor_image": "quay.io/minio/aistor/minio:11.0.12-edge",
+    "llm_backend": "ollama",
+    "note": "Single-node AIStor in Docker on one machine, client on the same Docker network."
+  },
+  "params": {
+    "events": 1000,
+    "sessions": 20,
+    "per_turn": 5,
+    "repeats": 20
+  },
+  "layouts": [
+    {
+      "layout": "commit per event",
+      "data_files": 1000,
+      "snapshots": 1000,
+      "median_file_kb": 3.4,
+      "write_total_s": 178.3,
+      "ms_per_event": 178.3,
+      "by_key_p50_ms": 693.4,
+      "full_scan_p50_ms": 1277.2
+    },
+    {
+      "layout": "commit per turn (5 events)",
+      "data_files": 200,
+      "snapshots": 200,
+      "median_file_kb": 3.6,
+      "write_total_s": 11.0,
+      "ms_per_event": 11.0,
+      "by_key_p50_ms": 175.2,
+      "full_scan_p50_ms": 263.2
+    },
+    {
+      "layout": "per event, then compacted",
+      "data_files": 1,
+      "snapshots": 1,
+      "median_file_kb": 32.3,
+      "write_total_s": "-",
+      "ms_per_event": "-",
+      "by_key_p50_ms": 7.4,
+      "full_scan_p50_ms": 4.6
+    }
+  ],
+  "compaction": {
+    "rows_rewritten": 1000,
+    "seconds": 3.182
+  },
+  "snapshots_expired": 1001
+}

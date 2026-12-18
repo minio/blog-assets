@@ -1,0 +1,3 @@
+# Runbook: failed deploy
+
+A deploy has failed when the rollout stalls for more than ten minutes or the new pods restart more than three times. Stop the rollout first so no more traffic shifts. Read the logs of one failing pod and the events of its replica set. The three common causes are a missing config value, a migration that did not finish, and an image that was built for the wrong architecture. Roll back to the last good revision if the cause is not clear in fifteen minutes. After the rollback, confirm the error rate is back under one percent before closing the incident. Record the failing revision and the cause in the deploy log.

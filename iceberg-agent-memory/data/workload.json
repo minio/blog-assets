@@ -1,0 +1,37 @@
+{
+  "description": "Four on-call sessions. Later sessions ask about incidents that earlier sessions already worked, so runbook summaries repeat and recall has something to find.",
+  "sessions": [
+    {
+      "session_id": "oncall-mon",
+      "turns": [
+        "Node storage-7 is alerting for disk pressure. What do I check first?",
+        "It was abandoned multipart uploads. I cleared the ones older than seven days and the volume is at 71 percent. Anything else before I close it?",
+        "Separate issue: the payments deploy has stalled for twelve minutes. Walk me through the failed deploy steps."
+      ]
+    },
+    {
+      "session_id": "oncall-tue",
+      "turns": [
+        "The checkout deploy keeps restarting pods. What does the failed deploy runbook say to do first?",
+        "Replica in the west site is ninety seconds behind. Is that replication lag I should act on?",
+        "Have we seen disk pressure recently, and what fixed it?"
+      ]
+    },
+    {
+      "session_id": "oncall-wed",
+      "turns": [
+        "The api gateway certificate expires in three weeks. What is the cert rotation procedure?",
+        "The worker container exits with code 137 every few hours. Use the oom kills runbook.",
+        "Storage-3 now shows disk pressure too. Same steps as last time?"
+      ]
+    },
+    {
+      "session_id": "oncall-thu",
+      "turns": [
+        "Replication lag is back, this time growing for twenty minutes. What next?",
+        "Remind me how we handled the failed deploy on payments earlier this week.",
+        "Before I rotate, give me the cert rotation checklist again."
+      ]
+    }
+  ]
+}

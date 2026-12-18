@@ -1,0 +1,112 @@
+# Agent memory on Iceberg tables in MinIO AIStor.
+#
+#   minio       AIStor (object store, AIStor Tables catalog at /_iceberg, Memory API)
+#   minio-init  one-shot setup: warehouse, scoped user, table maintenance
+#   lab         the agent, the benchmarks and the aimem client
+#
+# Demo defaults: the passwords and keys below are demo values and ports bind
+# to 127.0.0.1. Use your own TLS, secrets and scoped users anywhere else.
+
+x-lab: &lab
+  build:
+    context: .
+    dockerfile: docker/lab/Dockerfile
+    args:
+      AISTOR_IMAGE: ${AISTOR_IMAGE}
+  image: iceberg-agent-memory-lab
+  environment:
+    AISTOR_URL: http://minio:9000
+    AISTOR_IMAGE: ${AISTOR_IMAGE}
+    AISTOR_ACCESS_KEY: agent-svc
+    AISTOR_SECRET_KEY: agent-svc-secret
+    AGENTMEM_WAREHOUSE: agentmem
+    AGENTMEM_LLM: ${AGENTMEM_LLM:-sim}
+    AGENTMEM_MODEL: ${AGENTMEM_MODEL:-qwen3:8b}
+    # Ollama runs on the host, so the model uses the host's GPU.
+    OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+    AGENTMEM_STATE_DIR: /state
+    AGENTMEM_RESULTS_DIR: /app/results
+  volumes:
+    - ./src:/app/src
+    - ./bench:/app/bench
+    - ./data:/app/data
+    - ./scripts:/app/scripts
+    - ./tests:/app/tests
+    - ./policies:/app/policies:ro
+    - ./results:/app/results
+    - lab_state:/state
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
+  networks:
+    - lake
+
+services:
+  minio:
+    image: ${AISTOR_IMAGE}
+    pull_policy: if_not_present
+    hostname: minio
+    command: server --console-address ":9001" /data
+    ports:
+      - "127.0.0.1:9000:9000"
+      - "127.0.0.1:9001:9001"
+    environment:
+      MINIO_LICENSE: ${MINIO_LICENSE}
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+      # Server-side table maintenance runs daily by default. These let the
+      # demo show scheduled compaction within minutes. Per-table intervals
+      # are set by scripts/maintenance.sh.
+      MINIO_TABLES_MAINTENANCE_POLL_INTERVAL: 1m
+      MINIO_TABLES_COMPACTION_INTERVAL: 1m
+    volumes:
+      - minio_data:/data
+    networks:
+      - lake
+
+  # Runs with root credentials. Everything else uses the scoped agent-svc user.
+  minio-init:
+    <<: *lab
+    profiles: ["init"]
+    environment:
+      AISTOR_URL: http://minio:9000
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    command: ["sh", "/app/scripts/init.sh"]
+
+  lab:
+    <<: *lab
+    profiles: ["lab"]
+
+  # The lab with AIStor Memory attached: Memory Bucket mounted at /workspace,
+  # holding the working memory and the vector index. Needs a license with the Memory
+  # feature. ./scripts/run.sh uses this service when the Memory Bucket can be
+  # created. aimem mounts through FUSE.
+  lab-memory:
+    <<: *lab
+    profiles: ["memory"]
+    devices:
+      - /dev/fuse
+    cap_add:
+      - SYS_ADMIN
+    security_opt:
+      - apparmor:unconfined
+    environment:
+      AISTOR_URL: http://minio:9000
+      AISTOR_IMAGE: ${AISTOR_IMAGE}
+      AISTOR_ACCESS_KEY: agent-svc
+      AISTOR_SECRET_KEY: agent-svc-secret
+      AGENTMEM_WAREHOUSE: agentmem
+      AGENTMEM_LLM: ${AGENTMEM_LLM:-sim}
+      AGENTMEM_MODEL: ${AGENTMEM_MODEL:-qwen3:8b}
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      AGENTMEM_RESULTS_DIR: /app/results
+      AIMEM_ACCESS_KEY: minioadmin
+      AIMEM_SECRET_KEY: minioadmin
+    entrypoint: ["sh", "/app/scripts/with-memory.sh"]
+
+networks:
+  lake:
+
+volumes:
+  minio_data:
+  lab_state:

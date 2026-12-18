@@ -1,0 +1,104 @@
+{
+  "benchmark": "cache_spend",
+  "environment": {
+    "run_at": "2026-12-18T06:16:20+00:00",
+    "pyiceberg": "0.12.0",
+    "duckdb": "2.0.1",
+    "python": "3.12.16",
+    "machine": "aarch64",
+    "cpus": 10,
+    "aistor_image": "quay.io/minio/aistor/minio:11.0.12-edge",
+    "llm_backend": "ollama",
+    "note": "Single-node AIStor in Docker on one machine, client on the same Docker network."
+  },
+  "runs": {
+    "no cache": {
+      "backend": "ollama",
+      "model": "qwen3:8b",
+      "turns": 12,
+      "wall_seconds": 279.3,
+      "flushes": 4,
+      "commits": 8,
+      "commit_seconds": 0.487,
+      "calls": 37,
+      "input_tokens": 19792,
+      "output_tokens": 10161,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "model_seconds": 276.447,
+      "cost_usd": null
+    },
+    "cache, cold": {
+      "backend": "ollama",
+      "model": "qwen3:8b",
+      "turns": 12,
+      "wall_seconds": 213.83,
+      "flushes": 4,
+      "commits": 8,
+      "commit_seconds": 0.413,
+      "calls": 30,
+      "input_tokens": 17142,
+      "output_tokens": 7854,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "model_seconds": 211.08,
+      "cost_usd": null,
+      "cache": {
+        "hits": 5,
+        "front_hits": 5,
+        "misses": 5,
+        "lookup_seconds": 0.0927,
+        "saved_input_tokens": 853,
+        "saved_output_tokens": 1578
+      }
+    },
+    "cache, warm": {
+      "backend": "ollama",
+      "model": "qwen3:8b",
+      "turns": 12,
+      "wall_seconds": 185.67,
+      "flushes": 4,
+      "commits": 8,
+      "commit_seconds": 0.367,
+      "calls": 24,
+      "input_tokens": 15376,
+      "output_tokens": 6323,
+      "cache_read_tokens": 0,
+      "cache_write_tokens": 0,
+      "model_seconds": 183.045,
+      "cost_usd": null,
+      "cache": {
+        "hits": 10,
+        "front_hits": 5,
+        "misses": 0,
+        "lookup_seconds": 0.1605,
+        "saved_input_tokens": 1709,
+        "saved_output_tokens": 3173
+      }
+    }
+  },
+  "lookup_latency": {
+    "hit, Iceberg table": {
+      "n": 50,
+      "p50_ms": 7.96,
+      "p95_ms": 10.069,
+      "p99_ms": 12.761,
+      "mean_ms": 8.11
+    },
+    "hit, working memory front": {
+      "n": 50,
+      "p50_ms": 0.005,
+      "p95_ms": 0.008,
+      "p99_ms": 0.033,
+      "mean_ms": 0.01
+    },
+    "miss, Iceberg table": {
+      "n": 50,
+      "p50_ms": 4.347,
+      "p95_ms": 5.844,
+      "p99_ms": 6.168,
+      "mean_ms": 4.1
+    }
+  },
+  "cached_entries": 5
+}
