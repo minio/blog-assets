@@ -216,12 +216,12 @@ gives up after four retries.
 | Writers | Per event: retries | failed | events/s | Per turn (5): retries | failed | events/s | Every 25: retries | failed | events/s |
 |---|---|---|---|---|---|---|---|---|---|
 | 1 | 0 | 0 | 24.0 | 0 | 0 | 165.9 | 0 | 0 | 714.3 |
-| 2 | 48 | 2 | 17.4 | 6 | 0 | 128.9 | 2 | 0 | 687.3 |
-| 4 | 532 | 17 | 11.5 | 62 | 1 | 76.6 | 12 | 0 | 373.0 |
-| 8 | 2,692 | 122 | 8.8 | 274 | 10 | 82.1 | 48 | 2 | 326.6 |
+| 2 | 24 | 2 | 17.4 | 3 | 0 | 128.9 | 1 | 0 | 687.3 |
+| 4 | 266 | 17 | 11.5 | 31 | 1 | 76.6 | 6 | 0 | 373.0 |
+| 8 | 1,346 | 122 | 8.8 | 137 | 10 | 82.1 | 24 | 2 | 326.6 |
 
 Eight agents committing per event wrote fewer events per second in total than
-one agent alone. Batching 25 rows per commit cut retries from 2,692 to 48 and
+one agent alone. Batching 25 rows per commit cut retries from 1,346 to 24 and
 raised throughput 37 times. Batching does not remove contention: throughput
 still falls as writers are added, in every column. No rows were lost in any
 run, because a failed commit stays queued and goes out with the next flush.

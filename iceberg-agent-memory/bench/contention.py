@@ -31,8 +31,10 @@ def writer(namespace: str, worker: int, events: int, per_commit: int, start_at: 
 
     from agentmem.config import Settings
 
+    # PyIceberg logs each retry once, on a child of the "pyiceberg" logger.
+    # Attach to that logger only: a second handler on the root logger would
+    # see the same record again and count every retry twice.
     counter = RetryCounter()
-    logging.getLogger().addHandler(counter)
     logging.getLogger("pyiceberg").addHandler(counter)
     store = MemoryStore(dataclasses.replace(Settings(), namespace=namespace), agent_id=f"agent-{worker}")
     time.sleep(max(0.0, start_at - time.time()))  # start all writers together

@@ -39,7 +39,7 @@
       {
         "writers": 2,
         "commits_ok": 198,
-        "retries": 48,
+        "retries": 24,
         "failed_commits": 2,
         "rows_expected": 200,
         "rows_in_table": 200,
@@ -51,7 +51,7 @@
       {
         "writers": 4,
         "commits_ok": 385,
-        "retries": 532,
+        "retries": 266,
         "failed_commits": 17,
         "rows_expected": 400,
         "rows_in_table": 400,
@@ -63,7 +63,7 @@
       {
         "writers": 8,
         "commits_ok": 678,
-        "retries": 2692,
+        "retries": 1346,
         "failed_commits": 122,
         "rows_expected": 800,
         "rows_in_table": 800,
@@ -89,7 +89,7 @@
       {
         "writers": 2,
         "commits_ok": 40,
-        "retries": 6,
+        "retries": 3,
         "failed_commits": 0,
         "rows_expected": 200,
         "rows_in_table": 200,
@@ -101,7 +101,7 @@
       {
         "writers": 4,
         "commits_ok": 79,
-        "retries": 62,
+        "retries": 31,
         "failed_commits": 1,
         "rows_expected": 400,
         "rows_in_table": 400,
@@ -113,7 +113,7 @@
       {
         "writers": 8,
         "commits_ok": 150,
-        "retries": 274,
+        "retries": 137,
         "failed_commits": 10,
         "rows_expected": 800,
         "rows_in_table": 800,
@@ -139,7 +139,7 @@
       {
         "writers": 2,
         "commits_ok": 8,
-        "retries": 2,
+        "retries": 1,
         "failed_commits": 0,
         "rows_expected": 200,
         "rows_in_table": 200,
@@ -151,7 +151,7 @@
       {
         "writers": 4,
         "commits_ok": 16,
-        "retries": 12,
+        "retries": 6,
         "failed_commits": 0,
         "rows_expected": 400,
         "rows_in_table": 400,
@@ -163,7 +163,7 @@
       {
         "writers": 8,
         "commits_ok": 30,
-        "retries": 48,
+        "retries": 24,
         "failed_commits": 2,
         "rows_expected": 800,
         "rows_in_table": 800,
@@ -173,5 +173,6 @@
         "data_files": 30
       }
     ]
-  }
+  },
+  "correction": "Retry totals were halved on 2026-12-18. The counter was attached to two loggers and counted every retry twice. Commit, failure and row counts are as measured."
 }
