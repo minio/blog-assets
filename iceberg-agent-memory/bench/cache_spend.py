@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -51,10 +52,18 @@ def main() -> None:
         embedder = embedder or Embedder(namespace_settings.embed_model)
         index = VectorIndex(embedder, tempfile.mkdtemp())
         # A new working memory per run, so a warm run starts with an empty
-        # front and has to find its hits in the table.
-        working = WorkingMemory(Path(tempfile.mkdtemp()) / "wm.db")
-        agent = build_agent(namespace_settings, use_cache=use_cache, front=True, index=index, working=working)
-        return run_workload(agent, workload, suffix, echo=False)
+        # front and has to find its hits in the table. It is created under the
+        # configured state directory, so the run uses the real storage tier.
+        state_dir = Path(namespace_settings.state_dir)
+        state_dir.mkdir(parents=True, exist_ok=True)
+        run_dir = Path(tempfile.mkdtemp(prefix="bench-cache-", dir=state_dir))
+        working = WorkingMemory(run_dir / "wm.db")
+        try:
+            agent = build_agent(namespace_settings, use_cache=use_cache, front=True, index=index, working=working)
+            return run_workload(agent, workload, suffix, echo=False)
+        finally:
+            working.close()
+            shutil.rmtree(run_dir, ignore_errors=True)
 
     off = fresh_settings("bench_cache_off")
     on = fresh_settings("bench_cache_on")
