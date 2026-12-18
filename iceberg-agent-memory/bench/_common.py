@@ -5,6 +5,8 @@ import dataclasses
 import datetime as dt
 import random
 
+from pyiceberg.exceptions import NoSuchNamespaceError, NoSuchTableError
+
 from agentmem.catalog import TABLES, open_catalog
 from agentmem.config import Settings
 from agentmem.store import MemoryStore
@@ -27,8 +29,8 @@ def fresh_settings(namespace: str) -> Settings:
     for name in TABLES:
         try:
             catalog.drop_table(f"{namespace}.{name}")
-        except Exception:
-            pass
+        except (NoSuchTableError, NoSuchNamespaceError):
+            pass  # nothing to clean up. Any other failure stops the benchmark.
     return settings
 
 
