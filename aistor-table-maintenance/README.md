@@ -2,8 +2,8 @@
 
 > [!NOTE]
 > This repo is a self-contained demo environment. It uses demo credentials and
-> undocumented settings that make maintenance run within minutes. Don't copy
-> those settings to production (see [Moving to production](#moving-to-production)).
+> timing settings that make maintenance run within minutes. To run it anywhere
+> else, see [Moving to production](#moving-to-production).
 
 Streaming ingest and change data capture (CDC) jobs commit small batches
 often. Each commit to an Apache Iceberg table adds a data file, manifest files
@@ -158,17 +158,21 @@ retention settings have floors of 1 hour (snapshot age) and 1 day (unreferenced
 and noncurrent files). The demo changes this in
 [docker-compose.yaml](docker-compose.yaml):
 
-| Setting | Demo | Default | Documented |
-|---|---|---|---|
-| `MINIO_TABLES_MAINTENANCE_POLL_INTERVAL` | `1m` | `24h` | Yes, `mc admin config get <alias> tables` |
-| `MINIO_TABLES_COMPACTION_INTERVAL` | `1m` | `24h` | Yes |
-| `MINIO_TABLES_SNAPSHOT_EXPIRY_INTERVAL` | `1m` | `24h` | Yes |
-| `MINIO_TABLES_UNREFERENCED_FILE_REMOVAL_INTERVAL` | `1m` | `24h` | Yes |
-| `_MINIO_TABLE_MAINTENANCE_STARTUP_DELAY` | `10s` | longer than 15 minutes in testing | **No** |
-| `_MINIO_TABLE_MAINTENANCE_MIN_SNAPSHOT_AGE_HOURS` | `0` | `1` | **No** |
-| `_MINIO_TABLE_UFR_MIN_UNREFERENCED_DAYS` | `0` | `1` | **No** |
+| Setting | Demo | Default |
+|---|---|---|
+| `MINIO_TABLES_MAINTENANCE_POLL_INTERVAL` | `1m` | `24h` |
+| `MINIO_TABLES_COMPACTION_INTERVAL` | `1m` | `24h` |
+| `MINIO_TABLES_SNAPSHOT_EXPIRY_INTERVAL` | `1m` | `24h` |
+| `MINIO_TABLES_UNREFERENCED_FILE_REMOVAL_INTERVAL` | `1m` | `24h` |
+| `_MINIO_TABLE_MAINTENANCE_STARTUP_DELAY` | `10s` | longer than 15 minutes in testing |
+| `_MINIO_TABLE_MAINTENANCE_MIN_SNAPSHOT_AGE_HOURS` | `0` | `1` |
+| `_MINIO_TABLE_UFR_MIN_UNREFERENCED_DAYS` | `0` | `1` |
 
-The three underscore settings are internal to AIStor and undocumented. They let
+All seven settings were tested with AIStor
+`RELEASE.2026-09-19T17-05-25Z.hotfix.175a5c7f2f85`. The four `MINIO_TABLES_*`
+intervals also appear in `mc admin config get <alias> tables`.
+
+The three settings that start with an underscore let
 `--max-age-hours 0` and `--unreferenced-days 0` through, and start the
 maintenance loops right after boot. Without the startup delay setting,
 compaction stayed at `Not_Yet_Run` for more than 15 minutes in testing, even
@@ -244,8 +248,11 @@ SELECT site, count(*), avg(temperature_c) FROM aistor.iot.sensor_readings GROUP 
 
 ## Moving to production
 
-- **Remove all three underscore settings** and keep the server intervals at
-  their defaults, or set them to what your operations team agrees to.
+- **Set the server intervals and retention floors for your environment.** The
+  demo's values (1-minute intervals, floors of `0`) let a policy expire
+  snapshots and remove unreferenced files as soon as they exist, which leaves
+  no time to recover from a mistake. The defaults are 24-hour intervals, a
+  1-hour snapshot age floor and a 1-day unreferenced file floor.
 - **Use retention values that fit your recovery needs.** For example,
   `--max-age-hours 168 --min-snapshots 5` keeps a week of time travel, and
   `--unreferenced-days 7 --noncurrent-days 7` gives two weeks to recover from an

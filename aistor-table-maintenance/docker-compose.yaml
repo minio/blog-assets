@@ -33,7 +33,7 @@ services:
       MINIO_TABLES_COMPACTION_INTERVAL: 1m
       MINIO_TABLES_SNAPSHOT_EXPIRY_INTERVAL: 1m
       MINIO_TABLES_UNREFERENCED_FILE_REMOVAL_INTERVAL: 1m
-      # Undocumented settings, demo only. Never set these in production.
+      # Tested with the AIStor release pinned in .env.example.
       # Start maintenance 10s after boot instead of after the default startup
       # delay, and lower the retention floors (normally 1 hour of snapshot
       # age and 1 day unreferenced) so the whole cleanup fits in a few minutes.
